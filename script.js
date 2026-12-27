@@ -238,6 +238,7 @@ async function startApplication() {
   try {
     if (!isFamilyMode) await loadGradesFromSupabase();
     configureFamilyView();
+    setupPeriodTabs();
     if (!isFamilyMode) setupForm();
     renderAll();
     addLogoutButton();
@@ -435,7 +436,12 @@ function setupForm() {
   document.getElementById("saveGradeBtn").addEventListener("click", addGrade);
   document.getElementById("updateGradeBtn").addEventListener("click", updateGrade);
   document.getElementById("cancelEditBtn").addEventListener("click", cancelEdit);
+}
+
+function setupPeriodTabs() {
   document.querySelectorAll(".tabs button").forEach(button => {
+    if (button.dataset.periodListener === "true") return;
+    button.dataset.periodListener = "true";
     button.addEventListener("click", function() {
       document.querySelectorAll(".tabs button").forEach(item => item.classList.remove("active"));
       button.classList.add("active");
