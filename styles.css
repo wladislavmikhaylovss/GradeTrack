@@ -183,3 +183,21 @@ footer strong { color: var(--blue); }
 .subject-card > summary .subject-average { margin-left: 0; }
 .subject-details { padding: 0 14px 12px; border-top: 1px solid var(--border); }
 .subject-details .subject-marks { margin-top: 10px; }
+
+
+/* Добавление нескольких оценок за один раз */
+.batch-grade-heading { display:flex; flex-direction:column; gap:3px; margin-top:8px; }
+.batch-grade-heading strong { color:var(--text); font-size:14px; }
+.batch-grade-heading span { color:var(--muted); font-size:11px; }
+.grade-entry {
+  display:grid; grid-template-columns:1fr; gap:8px; margin-top:10px;
+  padding:14px; background:rgba(7,16,29,.55);
+  border:1px solid var(--border); border-radius:12px;
+}
+.grade-entry-title { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.grade-entry-title strong { color:var(--blue); font-size:13px; }
+.remove-grade-entry {
+  padding:5px 9px; color:#ffaaaa; background:rgba(255,104,104,.08);
+  border:1px solid rgba(255,104,104,.28); border-radius:7px; cursor:pointer; font-size:11px;
+}
+#addGradeEntryBtn { margin-top:8px; }
