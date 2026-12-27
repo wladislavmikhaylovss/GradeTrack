@@ -592,7 +592,6 @@ function cancelEdit() {
 
 async function deleteGrade(id) {
   if (isFamilyMode || !currentUser) return;
-  if (!confirm("Точно удалить эту оценку?")) return;
   const result = await supabaseClient.from("grades").delete().eq("id", id).select();
   if (result.error) {
     console.error(result.error);
