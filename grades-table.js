@@ -1,6 +1,7 @@
 const SUPABASE_URL = "https://itbmhjaqhyvtgamtvwpq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_OLvtHlWWmCKV6kc-nER3jA_IGOYKP3E";
 const FAMILY_FUNCTION_URL = SUPABASE_URL + "/functions/v1/hello-world";
+const FAMILY_TOKEN_KEY = "gradetrack_family_access";
 const ADMIN_UID = "575f176f-0129-44bd-81bc-df918e04b255";
 const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const subjectNames = ["Информатика","Химия","Русский язык","Биология","Математика","Иностранный язык","История","Физика","География","Литература","Физическая культура","Обществознание","Основы безопасности и защиты Родины","Инженерный проект"];
@@ -45,17 +46,21 @@ async function loginAdmin(event) {
   } catch(error) { showError("adminMessage",error); }
   finally { button.disabled=false; button.textContent="Войти"; }
 }
+async function loadFamilyGrades(token, remember = false) {
+  const response=await fetch(FAMILY_FUNCTION_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},body:JSON.stringify({token})});
+  const result=await response.json();
+  if(!response.ok) throw new Error(result.error || "Неверный семейный код.");
+  if(!Array.isArray(result.grades)) throw new Error("Сервер вернул неверный формат данных.");
+  if(remember) localStorage.setItem(FAMILY_TOKEN_KEY,token);
+  normalizeGrades(result.grades);
+}
 async function loginFamily(event) {
   event.preventDefault();
   const button=document.getElementById("familyButton");
   button.disabled=true;button.textContent="Проверка кода...";
   try {
     const token=document.getElementById("familyToken").value.trim();
-    const response=await fetch(FAMILY_FUNCTION_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},body:JSON.stringify({token})});
-    const result=await response.json();
-    if(!response.ok) throw new Error(result.error || "Неверный семейный код.");
-    if(!Array.isArray(result.grades)) throw new Error("Сервер вернул неверный формат данных.");
-    normalizeGrades(result.grades);
+    await loadFamilyGrades(token,true);
   } catch(error) { showError("familyMessage",error); }
   finally { button.disabled=false;button.textContent="Войти для просмотра"; }
 }
@@ -146,6 +151,7 @@ document.getElementById("searchInput").addEventListener("input",renderJournal);
 document.getElementById("semester1").addEventListener("click",()=>{selectedSemester=1;renderJournal();});
 document.getElementById("semester2").addEventListener("click",()=>{selectedSemester=2;renderJournal();});
 document.getElementById("logoutButton").addEventListener("click",async()=>{
+  localStorage.removeItem(FAMILY_TOKEN_KEY);
   try { await client.auth.signOut(); } catch(error) { console.error(error); }
   location.href="./index.html";
 });
@@ -154,7 +160,20 @@ document.getElementById("logoutButton").addEventListener("click",async()=>{
     const sessionResult=await client.auth.getSession();
     if(sessionResult.error) throw sessionResult.error;
     const session=sessionResult.data.session;
-    if(session && session.user.id===ADMIN_UID) await loadAdminGrades();
-    else if(session) await client.auth.signOut();
+    if(session && session.user.id===ADMIN_UID) {
+      localStorage.removeItem(FAMILY_TOKEN_KEY);
+      await loadAdminGrades();
+      return;
+    } else if(session) await client.auth.signOut();
+
+    const savedFamilyToken=localStorage.getItem(FAMILY_TOKEN_KEY);
+    if(savedFamilyToken) {
+      try {
+        await loadFamilyGrades(savedFamilyToken,false);
+      } catch(error) {
+        localStorage.removeItem(FAMILY_TOKEN_KEY);
+        console.warn("Семейный доступ нужно подтвердить повторно:",error);
+      }
+    }
   } catch(error) { console.error("Не удалось восстановить вход:",error); }
 })();
