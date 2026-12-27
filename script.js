@@ -427,12 +427,62 @@ function fillSubjectSelect(selectId, placeholder) {
   });
 }
 
+function getTodayLocalDate() {
+  const today = new Date();
+  return new Date(today.getTime() - today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+
+function addGradeEntryRow() {
+  const container = document.getElementById("gradeEntries");
+  const row = document.createElement("div");
+  row.className = "grade-entry";
+  const count = container.children.length + 1;
+  const heading = document.createElement("div");
+  heading.className = "grade-entry-title";
+  const title = document.createElement("strong");
+  title.textContent = "Оценка " + count;
+  heading.appendChild(title);
+  if (count > 1) {
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "remove-grade-entry";
+    removeButton.textContent = "Убрать";
+    removeButton.addEventListener("click", () => { row.remove(); renumberGradeEntries(); });
+    heading.appendChild(removeButton);
+  }
+  const valueLabel = document.createElement("label");
+  valueLabel.textContent = "Значение";
+  const value = document.createElement("select");
+  value.className = "batch-grade-value";
+  value.innerHTML = '<option value="5">5 — Отлично</option><option value="4">4 — Хорошо</option><option value="3">3 — Удовлетворительно</option><option value="2">2 — Неудовлетворительно</option>';
+  const dateLabel = document.createElement("label");
+  dateLabel.textContent = "Дата получения";
+  const date = document.createElement("input");
+  date.type = "date";
+  date.className = "batch-grade-date";
+  date.value = getTodayLocalDate();
+  const commentLabel = document.createElement("label");
+  commentLabel.textContent = "Комментарий";
+  const comment = document.createElement("input");
+  comment.type = "text";
+  comment.className = "batch-grade-comment";
+  comment.placeholder = "Например, контрольная работа";
+  comment.maxLength = 200;
+  row.append(heading, valueLabel, value, dateLabel, date, commentLabel, comment);
+  container.appendChild(row);
+}
+
+function renumberGradeEntries() {
+  document.querySelectorAll(".grade-entry-title strong").forEach((title,index) => {
+    title.textContent = "Оценка " + (index + 1);
+  });
+}
+
 function setupForm() {
   fillSubjectSelect("gradeSubject", "Выбери предмет");
   fillSubjectSelect("editGradeSubject");
-  const today = new Date();
-  const localDate = new Date(today.getTime() - today.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  document.getElementById("gradeDate").value = localDate;
+  addGradeEntryRow();
+  document.getElementById("addGradeEntryBtn").addEventListener("click", () => addGradeEntryRow());
   document.getElementById("saveGradeBtn").addEventListener("click", addGrade);
   document.getElementById("updateGradeBtn").addEventListener("click", updateGrade);
   document.getElementById("cancelEditBtn").addEventListener("click", cancelEdit);
@@ -457,31 +507,41 @@ function setupPeriodTabs() {
 async function addGrade() {
   if (isFamilyMode || !currentUser) return;
   const subject = document.getElementById("gradeSubject").value;
-  const value = Number(document.getElementById("gradeValue").value);
-  const date = document.getElementById("gradeDate").value;
-  const comment = document.getElementById("gradeComment").value.trim();
-  if (!subject || !date) { alert("Выбери предмет и укажи дату."); return; }
+  const entries = Array.from(document.querySelectorAll(".grade-entry"));
+  if (!subject) { alert("Выбери учебный предмет."); return; }
+  if (entries.length === 0) { alert("Добавь хотя бы одну оценку."); return; }
+  const records = [];
+  for (const entry of entries) {
+    const value = Number(entry.querySelector(".batch-grade-value").value);
+    const date = entry.querySelector(".batch-grade-date").value;
+    const comment = entry.querySelector(".batch-grade-comment").value.trim();
+    if (!date) {
+      alert("Укажи дату для каждой оценки.");
+      entry.querySelector(".batch-grade-date").focus();
+      return;
+    }
+    records.push({subject,value,date,comment,user_id:currentUser.id});
+  }
   const button = document.getElementById("saveGradeBtn");
   button.disabled = true;
-  const result = await supabaseClient.from("grades").insert({
-    subject, value, date, comment, user_id:currentUser.id
-  }).select().single();
+  button.textContent = "Сохранение...";
+  const result = await supabaseClient.from("grades").insert(records).select();
   button.disabled = false;
+  button.textContent = "Сохранить все оценки";
   if (result.error) {
     console.error(result.error);
-    alert("Не удалось сохранить оценку в облачной базе.");
+    alert("Не удалось сохранить оценки в облачной базе.");
     return;
   }
-  grades.push({
-    id:result.data.id, subject:result.data.subject, value:Number(result.data.value),
-    date:result.data.date, comment:result.data.comment || ""
-  });
+  (result.data || []).forEach(item => grades.push({
+    id:item.id,subject:item.subject,value:Number(item.value),date:item.date,comment:item.comment||""
+  }));
   saveLocalGrades();
   renderAll();
   document.getElementById("gradeSubject").value = "";
-  document.getElementById("gradeValue").value = "5";
-  document.getElementById("gradeComment").value = "";
-  alert("Оценка сохранена в облачной базе!");
+  document.getElementById("gradeEntries").innerHTML = "";
+  addGradeEntryRow();
+  alert(records.length === 1 ? "Оценка сохранена!" : "Сохранено оценок: " + records.length);
 }
 
 function editGrade(id) {
