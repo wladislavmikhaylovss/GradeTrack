@@ -5,17 +5,23 @@ const ADMIN_UID = "575f176f-0129-44bd-81bc-df918e04b255";
 const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const subjectNames = ["Информатика","Химия","Русский язык","Биология","Математика","Иностранный язык","История","Физика","География","Литература","Физическая культура","Обществознание","Основы безопасности и защиты Родины","Инженерный проект"];
 let allGrades = [];
-let selectedMonth = "";
+let selectedSemester = 1;
 
 function showError(target, error) {
   document.getElementById(target).textContent = error && error.message ? error.message : "Не удалось загрузить оценки.";
 }
+function getSemesterRange(semester) {
+  const now = new Date();
+  let year = now.getFullYear();
+  if (semester === 1 && now.getMonth() < 8) year--;
+  if (semester === 2 && now.getMonth() >= 8) year++;
+  if (semester === 1) return {start: year+"-09-01", end:(year+1)+"-01-31", label:"1 семестр · сентябрь — январь"};
+  return {start:year+"-02-01", end:year+"-06-30", label:"2 семестр · февраль — июнь"};
+}
 function normalizeGrades(rows) {
   allGrades = (rows || []).map(item => ({date:item.date || "",subject:item.subject || "",value:Number(item.value),comment:item.comment || ""}));
-  const dates = allGrades.map(item => item.date).filter(Boolean).sort();
-  const now = new Date();
-  selectedMonth = dates.length ? dates[dates.length - 1].slice(0,7) : now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
-  document.getElementById("monthPicker").value = selectedMonth;
+  const currentMonth = new Date().getMonth();
+  selectedSemester = currentMonth >= 8 || currentMonth === 0 ? 1 : 2;
   renderJournal();
   document.getElementById("loginOverlay").remove();
 }
@@ -53,11 +59,6 @@ async function loginFamily(event) {
   } catch(error) { showError("familyMessage",error); }
   finally { button.disabled=false;button.textContent="Войти для просмотра"; }
 }
-function formatMonth(value) {
-  if(!value) return "";
-  const [year,month]=value.split("-").map(Number);
-  return new Date(year,month-1,1).toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
-}
 function makeCell(tag,text,className) {
   const cell=document.createElement(tag);
   if(text!==undefined) cell.textContent=text;
@@ -69,78 +70,70 @@ function renderJournal() {
   const body=document.getElementById("journalBody");
   const query=document.getElementById("searchInput").value.trim().toLocaleLowerCase("ru");
   head.innerHTML="";body.innerHTML="";
-  const [year,month]=selectedMonth.split("-").map(Number);
-  const daysInMonth=new Date(year,month,0).getDate();
-  const monthGrades=allGrades.filter(item=>item.date.startsWith(selectedMonth));
+  const range=getSemesterRange(selectedSemester);
+  const semesterGrades=allGrades.filter(item=>item.date>=range.start && item.date<=range.end);
+  const dates=[...new Set(semesterGrades.map(item=>item.date))].sort();
   const subjects=subjectNames.filter(name=>name.toLocaleLowerCase("ru").includes(query));
+  document.getElementById("semester1").classList.toggle("active",selectedSemester===1);
+  document.getElementById("semester2").classList.toggle("active",selectedSemester===2);
   const headerRow=document.createElement("tr");
   headerRow.appendChild(makeCell("th","Предмет","subject-col"));
-  for(let day=1;day<=daysInMonth;day++){
-    const date=new Date(year,month-1,day);
+  dates.forEach(dateValue=>{
+    const date=new Date(dateValue+"T00:00:00");
     const th=makeCell("th");
-    const number=makeCell("span",String(day),"day-number");
-    const weekday=makeCell("span",date.toLocaleDateString("ru-RU",{weekday:"short"}),"day-name");
-    th.append(number,weekday);headerRow.appendChild(th);
-  }
+    th.appendChild(makeCell("span",date.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"}),"day-number"));
+    th.appendChild(makeCell("span",date.toLocaleDateString("ru-RU",{weekday:"short"}),"day-name"));
+    headerRow.appendChild(th);
+  });
   headerRow.appendChild(makeCell("th","Средний","avg-col"));
   head.appendChild(headerRow);
   let visibleCount=0;
-  const averagesByDay=Array.from({length:daysInMonth},()=>[]);
   const allVisibleValues=[];
   subjects.forEach(subject=>{
-    const rowGrades=monthGrades.filter(item=>item.subject===subject);
+    const rowGrades=semesterGrades.filter(item=>item.subject===subject);
     const tr=document.createElement("tr");
     tr.appendChild(makeCell("td",subject,"subject-col"));
     const subjectValues=[];
-    for(let day=1;day<=daysInMonth;day++){
-      const dateKey=selectedMonth+"-"+String(day).padStart(2,"0");
-      const dayGrades=rowGrades.filter(item=>item.date===dateKey);
+    dates.forEach(dateKey=>{
       const td=makeCell("td");
       const list=makeCell("div",undefined,"grade-list");
-      dayGrades.forEach(item=>{
+      rowGrades.filter(item=>item.date===dateKey).forEach(item=>{
         const grade=makeCell("span",String(item.value),"grade g"+item.value);
         if(item.comment) grade.title=item.comment;
         list.appendChild(grade);
         subjectValues.push(item.value);
-        averagesByDay[day-1].push(item.value);
         allVisibleValues.push(item.value);
         visibleCount++;
       });
       td.appendChild(list);tr.appendChild(td);
-    }
+    });
     const avg=subjectValues.length ? subjectValues.reduce((a,b)=>a+b,0)/subjectValues.length : null;
     tr.appendChild(makeCell("td",avg===null?"—":avg.toFixed(2).replace(".",","),"avg-col average"));
     body.appendChild(tr);
   });
   const summary=document.createElement("tr");summary.className="summary-row";
-  summary.appendChild(makeCell("td","Средний балл за день","subject-col"));
-  averagesByDay.forEach(values=>{
+  summary.appendChild(makeCell("td","Средний балл","subject-col"));
+  dates.forEach(dateKey=>{
+    const values=semesterGrades.filter(item=>item.date===dateKey && subjects.includes(item.subject)).map(item=>item.value);
     const avg=values.length ? values.reduce((a,b)=>a+b,0)/values.length : null;
-    summary.appendChild(makeCell("td",avg===null?"—":avg.toFixed(1).replace(".",",")));
+    summary.appendChild(makeCell("td",avg===null?"—":avg.toFixed(2).replace(".",",")));
   });
   const overall=allVisibleValues.length ? allVisibleValues.reduce((a,b)=>a+b,0)/allVisibleValues.length : null;
   summary.appendChild(makeCell("td",overall===null?"—":overall.toFixed(2).replace(".",","),"avg-col"));
   body.appendChild(summary);
-  if(subjects.length===0){
-    const tr=document.createElement("tr"),td=makeCell("td","Предмет не найден.","empty");td.colSpan=daysInMonth+2;tr.appendChild(td);body.appendChild(tr);
+  if(dates.length===0){
+    const tr=document.createElement("tr"),td=makeCell("td","За выбранный семестр оценок пока нет.","empty");
+    td.colSpan=2;tr.appendChild(td);body.appendChild(tr);
+  } else if(subjects.length===0){
+    const tr=document.createElement("tr"),td=makeCell("td","Предмет не найден.","empty");td.colSpan=dates.length+2;tr.appendChild(td);body.appendChild(tr);
   }
-  document.getElementById("gradesCount").textContent="Оценок за "+formatMonth(selectedMonth)+": "+monthGrades.length+" · В таблице показано: "+visibleCount;
-}
-function changeMonth(offset) {
-  const [year,month]=selectedMonth.split("-").map(Number);
-  const date=new Date(year,month-1+offset,1);
-  selectedMonth=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
-  document.getElementById("monthPicker").value=selectedMonth;
-  renderJournal();
+  document.getElementById("gradesCount").textContent=range.label+" · Оценок: "+semesterGrades.length+" · В таблице показано: "+visibleCount;
 }
 document.getElementById("adminForm").addEventListener("submit",loginAdmin);
 document.getElementById("familyForm").addEventListener("submit",loginFamily);
 document.getElementById("searchInput").addEventListener("input",renderJournal);
-document.getElementById("monthPicker").addEventListener("change",event=>{
-  if(event.target.value){selectedMonth=event.target.value;renderJournal();}
-});
-document.getElementById("prevMonth").addEventListener("click",()=>changeMonth(-1));
-document.getElementById("nextMonth").addEventListener("click",()=>changeMonth(1));
+document.getElementById("semester1").addEventListener("click",()=>{selectedSemester=1;renderJournal();});
+document.getElementById("semester2").addEventListener("click",()=>{selectedSemester=2;renderJournal();});
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   try { await client.auth.signOut(); } catch(error) { console.error(error); }
   location.href="./index.html";
