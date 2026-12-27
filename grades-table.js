@@ -175,5 +175,10 @@ document.getElementById("logoutButton").addEventListener("click",async()=>{
         console.warn("Семейный доступ нужно подтвердить повторно:",error);
       }
     }
-  } catch(error) { console.error("Не удалось восстановить вход:",error); }
+  } catch(error) {
+    console.error("Не удалось восстановить вход:",error);
+  }
+  // Окно входа появляется только если ни администратор, ни семья не авторизованы.
+  const overlay = document.getElementById("loginOverlay");
+  if (overlay) overlay.style.display = "flex";
 })();
