@@ -248,7 +248,7 @@ async function startApplication() {
     appStarted = false;
     console.error("Ошибка запуска:", error);
     const message = document.getElementById("loginMessage");
-    if (message) message.textContent = "Ошибка подключения к базе данных. Проверь настройки Supabase.";
+    if (message) message.textContent = "Не удалось запустить журнал: " + (error && error.message ? error.message : "неизвестная ошибка") + ". Обнови страницу и попробуй снова.";
   }
 }
 
