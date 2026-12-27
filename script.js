@@ -439,16 +439,19 @@ function setupForm() {
 }
 
 function setupPeriodTabs() {
-  document.querySelectorAll(".tabs button").forEach(button => {
-    if (button.dataset.periodListener === "true") return;
-    button.dataset.periodListener = "true";
-    button.addEventListener("click", function() {
-      document.querySelectorAll(".tabs button").forEach(item => item.classList.remove("active"));
-      button.classList.add("active");
-      currentPeriod = button.dataset.period;
-      renderAll();
-    });
-  });
+  if (document.body.dataset.periodTabsReady === "true") return;
+  document.body.dataset.periodTabsReady = "true";
+
+  document.addEventListener("click", function(event) {
+    const button = event.target.closest(".tabs button[data-period]");
+    if (!button) return;
+
+    event.preventDefault();
+    document.querySelectorAll(".tabs button").forEach(item => item.classList.remove("active"));
+    button.classList.add("active");
+    currentPeriod = button.dataset.period;
+    renderAll();
+  }, true);
 }
 
 async function addGrade() {
