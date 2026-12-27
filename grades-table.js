@@ -73,6 +73,17 @@ function renderJournal() {
   const range=getSemesterRange(selectedSemester);
   const semesterGrades=allGrades.filter(item=>item.date>=range.start && item.date<=range.end);
   const dates=[...new Set(semesterGrades.map(item=>item.date))].sort();
+  const summaryValues=semesterGrades.map(item=>item.value).filter(value=>Number.isFinite(value));
+  const summaryAverage=summaryValues.length ? summaryValues.reduce((a,b)=>a+b,0)/summaryValues.length : null;
+  const gradeCounts={5:0,4:0,3:0,2:0};
+  summaryValues.forEach(value=>{if(gradeCounts[value]!==undefined) gradeCounts[value]++;});
+  document.getElementById("semesterSummary").innerHTML=
+    '<div class="summary-card"><span class="summary-label">Средний балл</span><strong>'+(summaryAverage===null?"—":summaryAverage.toFixed(2).replace(".",","))+'</strong></div>'+
+    '<div class="summary-card"><span class="summary-label">Всего оценок</span><strong>'+summaryValues.length+'</strong></div>'+
+    '<div class="summary-card good"><span class="summary-label">Пятёрки</span><strong>'+gradeCounts[5]+'</strong></div>'+
+    '<div class="summary-card good"><span class="summary-label">Четвёрки</span><strong>'+gradeCounts[4]+'</strong></div>'+
+    '<div class="summary-card mid"><span class="summary-label">Тройки</span><strong>'+gradeCounts[3]+'</strong></div>'+
+    '<div class="summary-card bad"><span class="summary-label">Двойки</span><strong>'+gradeCounts[2]+'</strong></div>';
   const subjects=subjectNames.filter(name=>name.toLocaleLowerCase("ru").includes(query));
   document.getElementById("semester1").classList.toggle("active",selectedSemester===1);
   document.getElementById("semester2").classList.toggle("active",selectedSemester===2);
