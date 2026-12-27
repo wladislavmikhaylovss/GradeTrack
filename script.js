@@ -145,18 +145,48 @@ async function loginFamily(event) {
 }
 
 function addLogoutButton() {
-  const header = document.querySelector(".header-inner");
-  if (!header || document.getElementById("logoutButton")) return;
+  if (document.getElementById("logoutButton")) return;
+
   const button = document.createElement("button");
   button.id = "logoutButton";
   button.type = "button";
-  button.textContent = "Выйти";
+  button.textContent = "Выйти из аккаунта";
+  button.setAttribute("aria-label", "Выйти из аккаунта");
+  button.style.cssText = `
+    position: fixed;
+    top: 18px;
+    right: 22px;
+    z-index: 100000;
+    padding: 11px 17px;
+    border: 1px solid #35baff;
+    border-radius: 10px;
+    background: #142b43;
+    color: #e8f2ff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 22px rgba(0,0,0,.28);
+  `;
+
   button.addEventListener("click", async function() {
-    if (!confirm("Выйти из GradeTrack?")) return;
-    if (!isFamilyMode) await supabaseClient.auth.signOut();
-    location.reload();
+    if (!confirm("Выйти из GradeTrack и вернуться к выбору входа?")) return;
+    button.disabled = true;
+    button.textContent = "Выход...";
+    try {
+      if (!isFamilyMode) {
+        const result = await supabaseClient.auth.signOut();
+        if (result.error) throw result.error;
+      }
+      location.reload();
+    } catch (error) {
+      console.error("Ошибка выхода:", error);
+      button.disabled = false;
+      button.textContent = "Выйти из аккаунта";
+      alert("Не удалось выйти. Попробуй обновить страницу.");
+    }
   });
-  header.appendChild(button);
+
+  document.body.appendChild(button);
 }
 
 function configureFamilyView() {
