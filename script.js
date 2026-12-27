@@ -39,7 +39,7 @@ function createLoginScreen() {
   overlay.id = "loginOverlay";
   overlay.style.cssText = `
     position:fixed;inset:0;z-index:99999;background:#08111f;
-    display:flex;align-items:center;justify-content:center;padding:20px;
+    display:none;align-items:center;justify-content:center;padding:20px;
     font-family:Arial,sans-serif;overflow-y:auto;
   `;
   overlay.innerHTML = `
@@ -258,7 +258,12 @@ async function startApplication() {
 async function initializeApplication() {
   createLoginScreen();
   const result = await supabaseClient.auth.getSession();
-  if (result.error) { console.error(result.error); return; }
+  if (result.error) {
+    console.error(result.error);
+    const overlay = document.getElementById("loginOverlay");
+    if (overlay) overlay.style.display = "flex";
+    return;
+  }
   const session = result.data.session;
   if (session) {
     currentUser = session.user;
@@ -302,6 +307,10 @@ async function initializeApplication() {
       console.warn("Не удалось восстановить семейный доступ:", error);
     }
   }
+
+  // Показываем форму входа только после проверки сохранённой авторизации.
+  const loginOverlay = document.getElementById("loginOverlay");
+  if (loginOverlay) loginOverlay.style.display = "flex";
 }
 
 function getAverage(list) {
