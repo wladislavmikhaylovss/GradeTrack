@@ -72,18 +72,10 @@
       <div class="grade-form">
         <label for="gradeSubject">Учебный предмет</label>
         <select id="gradeSubject"><option value="">Выбери предмет</option></select>
-        <label for="gradeValue">Оценка</label>
-        <select id="gradeValue">
-          <option value="5">5 — Отлично</option>
-          <option value="4">4 — Хорошо</option>
-          <option value="3">3 — Удовлетворительно</option>
-          <option value="2">2 — Неудовлетворительно</option>
-        </select>
-        <label for="gradeDate">Дата получения</label>
-        <input type="date" id="gradeDate">
-        <label for="gradeComment">Комментарий</label>
-        <input type="text" id="gradeComment" placeholder="Например, контрольная работа" maxlength="200">
-        <button type="button" class="primary-button" id="saveGradeBtn">Сохранить оценку</button>
+        <div class="batch-grade-heading"><strong>Оценки</strong><span>Для каждой оценки можно выбрать свою дату</span></div>
+        <div id="gradeEntries"></div>
+        <button type="button" class="secondary-button" id="addGradeEntryBtn">＋ Добавить ещё оценку</button>
+        <button type="button" class="primary-button" id="saveGradeBtn">Сохранить все оценки</button>
       </div>
     </details>
 
