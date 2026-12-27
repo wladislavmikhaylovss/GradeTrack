@@ -8,7 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script type="module" src="script.js?v=4"></script>
+  <script type="module" src="script.js?v=5"></script>
 </head>
 <body>
   <header class="header">
@@ -94,17 +94,6 @@
       <div id="subjectsList" class="subjects-grid"></div>
     </section>
 
-    <section class="panel grades">
-      <div class="panel-heading">
-        <div>
-          <span class="eyebrow">ЖУРНАЛ</span>
-          <h2>Последние оценки</h2>
-          <p>Последние 10 записей за выбранный период.</p>
-        </div>
-      </div>
-      <div id="gradesList"><p class="empty-message">Пока оценок нет.</p></div>
-    </section>
-
     <section class="panel statistics">
       <div class="panel-heading">
         <div>
@@ -115,6 +104,17 @@
       </div>
       <div class="chart-container"><canvas id="gradesChart"></canvas></div>
       <p class="chart-empty" id="chartEmpty" hidden>За выбранный период оценок пока нет.</p>
+    </section>
+
+    <section class="panel grades">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">ЖУРНАЛ</span>
+          <h2>Последние оценки</h2>
+          <p>Последние 10 записей за выбранный период.</p>
+        </div>
+      </div>
+      <div id="gradesList"><p class="empty-message">Пока оценок нет.</p></div>
     </section>
 
     <section class="panel edit-grade" id="editGradeSection" hidden>
