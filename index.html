@@ -1,0 +1,228 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#08111f">
+  <title>GradeTrack — электронный журнал</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="script.js"></script>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-inner">
+      <div>
+        <div class="logo">Grade<span>Track</span></div>
+        <div class="subtitle">Твой личный электронный журнал</div>
+      </div>
+      <div class="header-label">МОЯ УСПЕВАЕМОСТЬ</div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="overview">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</span>
+          <h1>Моя успеваемость</h1>
+          <p>Все твои оценки и результаты в одном месте.</p>
+        </div>
+
+        <div class="average-card">
+          <span>Общий средний балл</span>
+          <strong id="overallAverage">—</strong>
+          <small>По выбранному периоду</small>
+        </div>
+      </div>
+    </section>
+
+    <nav class="tabs" aria-label="Выбор периода">
+      <button class="active" data-period="week" type="button">Неделя</button>
+      <button data-period="month" type="button">Месяц</button>
+      <button data-period="semester1" type="button">Семестр 1</button>
+      <button data-period="semester2" type="button">Семестр 2</button>
+    </nav>
+
+    <section class="panel statistics">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">АНАЛИТИКА</span>
+          <h2>Динамика успеваемости</h2>
+          <p>Изменение среднего балла по датам</p>
+        </div>
+      </div>
+
+      <div class="chart-container">
+        <canvas id="gradesChart"></canvas>
+      </div>
+
+      <p class="chart-empty" id="chartEmpty" hidden>
+        За выбранный период оценок пока нет.
+      </p>
+    </section>
+
+    <section class="panel grade-statistics">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">РЕЗУЛЬТАТЫ</span>
+          <h2>Статистика оценок</h2>
+          <p>Количество оценок за выбранный период</p>
+        </div>
+      </div>
+
+      <div class="grade-statistics-grid">
+
+        <div class="grade-stat-card grade-stat-5">
+          <span>Пятёрки</span>
+          <strong id="count5">0</strong>
+        </div>
+
+        <div class="grade-stat-card grade-stat-4">
+          <span>Четвёрки</span>
+          <strong id="count4">0</strong>
+        </div>
+
+        <div class="grade-stat-card grade-stat-3">
+          <span>Тройки</span>
+          <strong id="count3">0</strong>
+        </div>
+
+        <div class="grade-stat-card grade-stat-2">
+          <span>Двойки</span>
+          <strong id="count2">0</strong>
+        </div>
+
+      </div>
+
+      <div class="total-grades">
+        <span>Всего оценок за период</span>
+        <strong id="totalGrades">0</strong>
+      </div>
+    </section>
+
+    <section class="panel add-grade">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">НОВАЯ ЗАПИСЬ</span>
+          <h2>＋ Добавить оценку</h2>
+          <p>Заполни данные о полученной оценке.</p>
+        </div>
+      </div>
+
+      <div class="grade-form">
+
+        <label for="gradeSubject">Учебный предмет</label>
+        <select id="gradeSubject">
+          <option value="">Выбери предмет</option>
+        </select>
+
+        <label for="gradeValue">Оценка</label>
+        <select id="gradeValue">
+          <option value="5">5 — Отлично</option>
+          <option value="4">4 — Хорошо</option>
+          <option value="3">3 — Удовлетворительно</option>
+          <option value="2">2 — Неудовлетворительно</option>
+        </select>
+
+        <label for="gradeDate">Дата получения</label>
+        <input type="date" id="gradeDate">
+
+        <label for="gradeComment">Комментарий</label>
+        <input
+          type="text"
+          id="gradeComment"
+          placeholder="Например, контрольная работа"
+          maxlength="200"
+        >
+
+        <button type="button" class="primary-button" id="saveGradeBtn">
+          Сохранить оценку
+        </button>
+
+      </div>
+    </section>
+
+    <section class="panel subjects">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">УЧЕБНЫЙ ПЛАН</span>
+          <h2>Учебные предметы</h2>
+          <p>Средний балл и оценки по каждому предмету.</p>
+        </div>
+      </div>
+
+      <div id="subjectsList" class="subjects-grid"></div>
+    </section>
+
+    <section class="panel grades">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">ЖУРНАЛ</span>
+          <h2>Последние оценки</h2>
+          <p>Последние 10 записей за выбранный период.</p>
+        </div>
+      </div>
+
+      <div id="gradesList">
+        <p class="empty-message">Пока оценок нет.</p>
+      </div>
+    </section>
+
+    <section class="panel edit-grade" id="editGradeSection" hidden>
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">ИЗМЕНЕНИЕ ЗАПИСИ</span>
+          <h2>Редактирование оценки</h2>
+        </div>
+      </div>
+
+      <div class="grade-form">
+
+        <label for="editGradeSubject">Учебный предмет</label>
+        <select id="editGradeSubject"></select>
+
+        <label for="editGradeValue">Оценка</label>
+        <select id="editGradeValue">
+          <option value="5">5 — Отлично</option>
+          <option value="4">4 — Хорошо</option>
+          <option value="3">3 — Удовлетворительно</option>
+          <option value="2">2 — Неудовлетворительно</option>
+        </select>
+
+        <label for="editGradeDate">Дата получения</label>
+        <input type="date" id="editGradeDate">
+
+        <label for="editGradeComment">Комментарий</label>
+        <input
+          type="text"
+          id="editGradeComment"
+          placeholder="Комментарий"
+          maxlength="200"
+        >
+
+        <div class="edit-buttons">
+          <button type="button" class="primary-button" id="updateGradeBtn">
+            Сохранить изменения
+          </button>
+
+          <button type="button" class="secondary-button" id="cancelEditBtn">
+            Отмена
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <strong>GradeTrack</strong>
+    <span>Личный электронный журнал</span>
+  </footer>
+
+</body>
+</html>
+
