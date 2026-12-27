@@ -8,6 +8,7 @@ const subjects = [
 const SUPABASE_URL = "https://itbmhjaqhyvtgamtvwpq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_OLvtHlWWmCKV6kc-nER3jA_IGOYKP3E";
 const FAMILY_FUNCTION_URL = SUPABASE_URL + "/functions/v1/hello-world";
+const FAMILY_TOKEN_KEY = "gradetrack_family_access";
 const ADMIN_UID = "575f176f-0129-44bd-81bc-df918e04b255";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STORAGE_KEY = "gradetrack_grades";
@@ -128,6 +129,7 @@ async function loginFamily(event) {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Не удалось проверить семейный код.");
     if (!Array.isArray(result.grades)) throw new Error("Сервер вернул неверный формат данных.");
+    localStorage.setItem(FAMILY_TOKEN_KEY, token);
     grades = result.grades.map(item => ({
       id: item.id, subject: item.subject, value: Number(item.value),
       date: item.date, comment: item.comment || ""
@@ -173,6 +175,7 @@ function addLogoutButton() {
     button.disabled = true;
     button.textContent = "Выход...";
     try {
+      localStorage.removeItem(FAMILY_TOKEN_KEY);
       if (!isFamilyMode) {
         const result = await supabaseClient.auth.signOut();
         if (result.error) throw result.error;
@@ -261,11 +264,43 @@ async function initializeApplication() {
     currentUser = session.user;
     if (currentUser.id === ADMIN_UID) {
       isFamilyMode = false;
+      localStorage.removeItem(FAMILY_TOKEN_KEY);
       await startApplication();
       return;
     }
     await supabaseClient.auth.signOut();
     currentUser = null;
+  }
+
+  const savedFamilyToken = localStorage.getItem(FAMILY_TOKEN_KEY);
+  if (savedFamilyToken) {
+    try {
+      const response = await fetch(FAMILY_FUNCTION_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_KEY,
+          "Authorization": "Bearer " + SUPABASE_KEY
+        },
+        body: JSON.stringify({token: savedFamilyToken})
+      });
+      const familyResult = await response.json();
+      if (!response.ok || !Array.isArray(familyResult.grades)) {
+        throw new Error(familyResult.error || "Семейный доступ больше не действует.");
+      }
+      grades = familyResult.grades.map(item => ({
+        id: item.id, subject: item.subject, value: Number(item.value),
+        date: item.date, comment: item.comment || ""
+      }));
+      isFamilyMode = true;
+      currentUser = null;
+      await startApplication();
+    } catch (error) {
+      localStorage.removeItem(FAMILY_TOKEN_KEY);
+      const message = document.getElementById("familyMessage");
+      if (message) message.textContent = "Сессия семейного просмотра завершилась. Введи код ещё раз.";
+      console.warn("Не удалось восстановить семейный доступ:", error);
+    }
   }
 }
 
