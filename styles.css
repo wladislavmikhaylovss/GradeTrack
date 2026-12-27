@@ -201,3 +201,19 @@ footer strong { color: var(--blue); }
   border:1px solid rgba(255,104,104,.28); border-radius:7px; cursor:pointer; font-size:11px;
 }
 #addGradeEntryBtn { margin-top:8px; }
+
+
+/* Компактный список последних оценок */
+.grades .panel-heading { margin-bottom: 10px; }
+.grades .grade-row {
+  gap: 6px 9px;
+  padding: 7px 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.grades .grade-row strong { font-size: 14px; }
+.grades .grade-actions { gap: 5px; }
+.grades .grade-actions button {
+  padding: 5px 8px;
+  font-size: 10px;
+}
