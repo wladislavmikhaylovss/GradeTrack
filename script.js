@@ -541,7 +541,6 @@ async function addGrade() {
   document.getElementById("gradeSubject").value = "";
   document.getElementById("gradeEntries").innerHTML = "";
   addGradeEntryRow();
-  alert(records.length === 1 ? "Оценка сохранена!" : "Сохранено оценок: " + records.length);
 }
 
 function editGrade(id) {
