@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#08111f">
+  <title>GradeTrack — таблица оценок</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{color-scheme:dark;--bg:#07101d;--panel:#101c2d;--border:rgba(139,174,211,.18);--text:#edf5ff;--muted:#91a6c0;--blue:#39b9ff;--yellow:#f2c94c;--green:#45d483;--red:#ff6868}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--text);background:radial-gradient(ellipse at 50% -18%,rgba(35,112,165,.2),transparent 48%),var(--bg);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+    .header{padding:21px 24px;background:rgba(9,20,34,.9);border-bottom:1px solid var(--border)}.header-inner{max-width:1180px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:15px}.logo{font-size:30px;font-weight:850;color:var(--blue);letter-spacing:-1.5px}.logo span{color:var(--yellow)}.subtitle{color:var(--muted);font-size:12px;margin-top:3px}
+    .container{width:min(1180px,calc(100% - 36px));margin:34px auto 58px}.topline{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}h1{font-size:clamp(26px,4vw,35px);margin:0 0 7px}.muted{color:var(--muted);font-size:13px}.actions{display:flex;gap:9px;flex-wrap:wrap}
+    a,.button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:10px 15px;border-radius:9px;border:1px solid #36516f;background:#172b42;color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.button.primary{background:var(--blue);border-color:var(--blue);color:#061421}
+    .panel{padding:20px;background:linear-gradient(145deg,rgba(17,30,48,.98),rgba(13,25,41,.98));border:1px solid var(--border);border-radius:16px;box-shadow:0 18px 48px rgba(0,0,0,.18)}
+    .toolbar{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:15px}.toolbar input,.toolbar select{min-height:41px;padding:9px 12px;color:var(--text);background:#091626;border:1px solid #2b435e;border-radius:9px}.toolbar input{flex:1;min-width:190px}
+    .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:11px}table{width:100%;border-collapse:collapse;min-width:520px}th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--border);font-size:13px}th{background:#14263b;color:#9fc4e5;font-size:11px;letter-spacing:1px;text-transform:uppercase}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:rgba(57,185,255,.055)}.grade{font-weight:850;font-size:16px}.g5,.g4{color:var(--green)}.g3{color:var(--yellow)}.g2{color:var(--red)}.count{color:var(--muted);font-size:12px;margin-top:13px}.empty{padding:28px;text-align:center;color:var(--muted)}
+    #loginOverlay{position:fixed;inset:0;z-index:10;background:#08111f;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}.login-card{width:100%;max-width:440px;background:#101e31;border:1px solid #263d58;border-radius:18px;padding:27px;color:var(--text)}.login-card h2{margin:0 0 15px}.login-card h3{margin:22px 0 10px}.login-card p{color:var(--muted);font-size:13px;line-height:1.5}.login-card label{display:block;margin:10px 0 6px;font-size:12px}.login-card input{width:100%;padding:12px;border-radius:9px;border:1px solid #34516e;background:#08111f;color:white}.login-card button{width:100%;margin-top:12px}.message{color:#ff8585!important;min-height:18px}
+    footer{text-align:center;padding:23px;color:var(--muted);font-size:12px;border-top:1px solid var(--border)}footer strong{color:var(--blue)}
+    @media(max-width:600px){.header{padding:17px}.container{width:calc(100% - 22px);margin-top:24px}.panel{padding:14px}.topline{align-items:flex-start}.logo{font-size:27px}}
+  </style>
+</head>
+<body>
+  <header class="header"><div class="header-inner"><div><div class="logo">Grade<span>Track</span></div><div class="subtitle">Личный электронный журнал</div></div><div class="muted">ТАБЛИЦА ОЦЕНОК</div></div></header>
+  <main class="container">
+    <div class="topline"><div><h1>Таблица оценок</h1><div class="muted">Все оценки, предметы и даты в одном месте</div></div><div class="actions"><a href="./index.html">← В журнал</a><button class="button" id="logoutButton" type="button">Выйти</button></div></div>
+    <section class="panel">
+      <div class="toolbar"><input id="searchInput" type="search" placeholder="Поиск по предмету…"><select id="subjectFilter"><option value="">Все предметы</option></select></div>
+      <div class="table-wrap"><table><thead><tr><th>Дата</th><th>Предмет</th><th>Оценка</th><th>Комментарий</th></tr></thead><tbody id="gradesTableBody"><tr><td colspan="4" class="empty">Загрузка оценок…</td></tr></tbody></table></div>
+      <div class="count" id="gradesCount"></div>
+    </section>
+  </main>
+  <footer><strong>GradeTrack</strong> · Личный электронный журнал</footer>
+  <div id="loginOverlay"><div class="login-card">
+    <div class="logo">Grade<span>Track</span></div><p>Для просмотра таблицы войди как администратор или используй семейный код.</p>
+    <h3>Вход администратора</h3>
+    <form id="adminForm"><label for="email">Электронная почта</label><input id="email" type="email" required autocomplete="username"><label for="password">Пароль</label><input id="password" type="password" required autocomplete="current-password"><button class="button primary" id="adminButton" type="submit">Войти</button><p class="message" id="adminMessage"></p></form>
+    <h3>Семейный просмотр</h3><form id="familyForm"><label for="familyToken">Семейный код</label><input id="familyToken" type="password" required autocomplete="off"><button class="button" id="familyButton" type="submit">Войти для просмотра</button><p class="message" id="familyMessage"></p></form>
+  </div></div>
+  <script type="module" src="./grades-table.js?v=1"></script>
+</body>
+</html>
