@@ -164,3 +164,22 @@ footer strong { color: var(--blue); }
   .grade-stat-card { min-height: 84px; padding: 13px; }
   .logo { font-size: 27px; }
 }
+
+/* Compact expandable subject cards */
+.subject-card { padding: 0; overflow: hidden; }
+.subject-card > summary {
+  display: flex; align-items: center; gap: 10px; min-height: 48px;
+  padding: 12px 14px; list-style: none; cursor: pointer; font-size: 13px; font-weight: 700;
+}
+.subject-card > summary::-webkit-details-marker { display: none; }
+.subject-card > summary::after {
+  content: "＋"; margin-left: auto; color: var(--blue); font-size: 17px; font-weight: 500;
+}
+.subject-card[open] > summary::after { content: "−"; }
+.subject-average {
+  margin-left: auto; padding: 4px 8px; border-radius: 7px;
+  color: var(--blue); background: var(--blue-soft); font-size: 11px; font-weight: 800;
+}
+.subject-card > summary .subject-average { margin-left: 0; }
+.subject-details { padding: 0 14px 12px; border-top: 1px solid var(--border); }
+.subject-details .subject-marks { margin-top: 10px; }
